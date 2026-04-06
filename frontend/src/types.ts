@@ -11,15 +11,22 @@ export interface VoiceMessage {
   text: string;
 }
 
+export interface ContactMessage {
+  message: string;
+  context: string;
+}
+
 export interface VoiceSession {
   callPhase: CallPhase;
   audioLevel: number;
   voiceMessages: VoiceMessage[];
   streamingText: string;
   activeVisual: VisualCard | null;
+  contactMessage: ContactMessage | null;
   lastError: string;
   startCall: () => Promise<void>;
   endCall: () => void;
+  dismissContact: () => void;
 }
 
 export interface CardItem {

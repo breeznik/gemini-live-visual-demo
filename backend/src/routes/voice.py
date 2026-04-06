@@ -160,6 +160,25 @@ async def voice_live(websocket: WebSocket):
                                         task.add_done_callback(background_tasks.discard)
                                         continue
 
+                                    if fc.name == "send_message":
+                                        args = dict(fc.args) if fc.args else {}
+                                        msg = args.get("message", "")
+                                        ctx = args.get("context", "general")
+                                        logger.info("[VOICE] Message for Nikhil: [%s] %s", ctx, msg)
+
+                                        # Send to frontend as a special event -- renders a card with mailto link
+                                        await websocket.send_json({
+                                            "type": "contact_message",
+                                            "message": msg,
+                                            "context": ctx,
+                                        })
+
+                                        function_responses.append(types.FunctionResponse(
+                                            name=fc.name, id=fc.id,
+                                            response={"ok": True, "note": "Message card shown to user with send option."},
+                                        ))
+                                        continue
+
                                     # Unknown tool
                                     function_responses.append(types.FunctionResponse(
                                         name=fc.name, id=fc.id, response={"error": f"Unknown tool: {fc.name}"},

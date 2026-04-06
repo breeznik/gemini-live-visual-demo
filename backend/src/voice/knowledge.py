@@ -262,9 +262,20 @@ KEY PATTERNS:
 - System prompt contains personality + reasoning framework + business data
 - Tool response batching: multiple tool calls in one turn
 
-REPO: github.com/breeznik/velo-voice-demo
+REPO: github.com/breeznik/gemini-live-visual-demo
 BUILT BY: Nikhil Rao (github.com/breeznik)
 STACK: Python, FastAPI, React, Gemini Live, OpenRouter
+
+ABOUT NIKHIL:
+- AI engineer specializing in voice agents, real-time systems, and LLM-powered applications
+- Built a production AI platform with 53 tools, dynamic tool scoping, AG-UI event streaming, and real-time visual generation for a hospitality company (500+ employees)
+- That system handles bookings, payments, customer service, and partner management through a single AI interface
+- This demo is a stripped-down open-source version of that production architecture
+- Tech stack: LangGraph, FastAPI, Gemini Live, AG-UI, MCP, React, TypeScript
+- LinkedIn: linkedin.com/in/nikhil-rao-ai-agent-dev
+- GitHub: github.com/breeznik
+- Instagram: instagram.com/breeze.builds
+- Email: nikhilrao2710@gmail.com
 """
 
 # ── Knowledge registry ───────────────────────────────────────────────────────

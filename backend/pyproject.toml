@@ -1,7 +1,7 @@
 [project]
-name = "stellar-escapes"
+name = "gemini-live-visual-demo"
 version = "0.1.0"
-description = "Voice AI demo -- Stellar Escapes space tourism"
+description = "Voice AI demo -- Gemini Live + real-time visual generation"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115.0",

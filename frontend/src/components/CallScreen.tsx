@@ -3,7 +3,7 @@
  */
 
 import { useEffect, useRef, useCallback } from "react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { MeshBlob } from "./MeshBlob";
 import { VisualRenderer } from "./VisualRenderer";
 import { SettingsPanel } from "./SettingsPanel";
@@ -28,7 +28,7 @@ const PHASE_DOT: Record<string, string> = {
 const ease = [0.16, 1, 0.3, 1] as const;
 
 export function CallScreen({ session }: Props) {
-  const { callPhase: phase, audioLevel, voiceMessages: messages, streamingText, activeVisual: visual, lastError: error, startCall, endCall } = session;
+  const { callPhase: phase, audioLevel, voiceMessages: messages, streamingText, activeVisual: visual, contactMessage, lastError: error, startCall, endCall, dismissContact } = session;
 
   // Store
   const dark = useAppStore(s => s.dark);
@@ -199,6 +199,66 @@ export function CallScreen({ session }: Props) {
 
       {/* Settings panel */}
       <SettingsPanel />
+
+      {/* Contact message card */}
+      <AnimatePresence>
+        {contactMessage && (
+          <motion.div
+            initial={{ opacity: 0, y: 20, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -10, scale: 0.95 }}
+            transition={{ duration: 0.3, ease }}
+            style={{
+              position: "absolute", bottom: "100px", left: "50%", transform: "translateX(-50%)",
+              zIndex: 40, width: "min(400px, 88vw)",
+              background: "var(--surface)", border: "1px solid var(--border)",
+              borderRadius: "14px", padding: "16px 18px",
+              boxShadow: "0 8px 32px rgba(0,0,0,0.12), 0 0 0 1px var(--border)",
+            }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "10px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="1.5" strokeLinecap="round">
+                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>
+                </svg>
+                <span style={{ fontFamily: "var(--font-body)", fontSize: "12px", fontWeight: 600, color: "var(--text)", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+                  Message for Nikhil
+                </span>
+              </div>
+              <button onClick={dismissContact} style={{ background: "none", border: "none", cursor: "pointer", padding: "2px", color: "var(--text-tertiary)" }}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+            {contactMessage.context && contactMessage.context !== "general" && (
+              <span style={{
+                display: "inline-block", fontFamily: "var(--font-mono)", fontSize: "10px",
+                color: "var(--accent)", background: "var(--accent-glow)", padding: "2px 8px",
+                borderRadius: "4px", marginBottom: "8px", textTransform: "uppercase", letterSpacing: "0.05em",
+              }}>
+                {contactMessage.context}
+              </span>
+            )}
+            <p style={{ fontFamily: "var(--font-body)", fontSize: "13px", color: "var(--text-secondary)", lineHeight: 1.6, margin: "0 0 14px" }}>
+              {contactMessage.message}
+            </p>
+            <a
+              href={`mailto:nikhilrao2710@gmail.com?subject=${encodeURIComponent(`Velo Demo — ${contactMessage.context || "Message"}`)}&body=${encodeURIComponent(contactMessage.message)}`}
+              target="_blank" rel="noopener"
+              style={{
+                display: "inline-flex", alignItems: "center", gap: "6px",
+                padding: "8px 16px", fontFamily: "var(--font-body)", fontSize: "12px", fontWeight: 500,
+                background: "var(--accent)", color: "#fff", borderRadius: "8px", textDecoration: "none",
+                transition: "opacity 0.2s",
+              }}
+              onMouseEnter={e => (e.currentTarget.style.opacity = "0.85")}
+              onMouseLeave={e => (e.currentTarget.style.opacity = "1")}>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/>
+              </svg>
+              Send via Email
+            </a>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Error retry */}
       {error && (

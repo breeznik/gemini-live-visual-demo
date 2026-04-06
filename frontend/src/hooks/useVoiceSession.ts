@@ -7,7 +7,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { CallPhase, VoiceMessage, VisualCard, VoiceSession } from "../types";
+import type { CallPhase, VoiceMessage, VisualCard, VoiceSession, ContactMessage } from "../types";
 
 const OUTPUT_SAMPLE_RATE = 24000;
 const DOWNSAMPLE_RATIO = 3;
@@ -45,9 +45,11 @@ interface Return {
   voiceMessages: VoiceMessage[];
   streamingText: string;
   activeVisual: VisualCard | null;
+  contactMessage: ContactMessage | null;
   lastError: string;
   startCall: () => Promise<void>;
   endCall: () => void;
+  dismissContact: () => void;
 }
 
 export function useVoiceSession({ geminiKey, openrouterKey, voice = "Kore" }: Options): Return {
@@ -57,6 +59,7 @@ export function useVoiceSession({ geminiKey, openrouterKey, voice = "Kore" }: Op
   const [streamingText, setStreamingText] = useState("");
   const [activeVisual, setActiveVisual] = useState<VisualCard | null>(null);
   const [lastError, setLastError] = useState("");
+  const [contactMessage, setContactMessage] = useState<ContactMessage | null>(null);
 
   const wsRef = useRef<WebSocket | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -135,6 +138,7 @@ export function useVoiceSession({ geminiKey, openrouterKey, voice = "Kore" }: Op
     setCallPhase("connecting");
     setVoiceMessages([]);
     setActiveVisual(null);
+    setContactMessage(null);
     setStreamingText("");
 
     try {
@@ -205,6 +209,8 @@ export function useVoiceSession({ geminiKey, openrouterKey, voice = "Kore" }: Op
             setCallPhase("listening");
           } else if (type === "dynamic_visual") {
             setActiveVisual(data.data);
+          } else if (type === "contact_message") {
+            setContactMessage({ message: data.message || "", context: data.context || "general" });
           } else if (type === "end_call") {
             setTimeout(() => { clearPlayback(); endCall(); }, 1000);
           } else if (type === "error") {
@@ -246,5 +252,7 @@ export function useVoiceSession({ geminiKey, openrouterKey, voice = "Kore" }: Op
 
   useEffect(() => { return () => { if (activeRef.current) endCall(); }; }, [endCall]);
 
-  return { callPhase, audioLevel, voiceMessages, streamingText, activeVisual, lastError, startCall, endCall } satisfies VoiceSession;
+  const dismissContact = useCallback(() => setContactMessage(null), []);
+
+  return { callPhase, audioLevel, voiceMessages, streamingText, activeVisual, contactMessage, lastError, startCall, endCall, dismissContact } satisfies VoiceSession;
 }

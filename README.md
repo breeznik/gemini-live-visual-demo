@@ -4,7 +4,7 @@ A voice AI demo showcasing real-time conversation with live visual generation. T
 
 **Built on Google's Gemini Live + OpenRouter.**
 
-https://github.com/breeznik/velo-voice-demo
+https://github.com/breeznik/gemini-live-visual-demo
 
 ---
 
@@ -32,6 +32,8 @@ Open `http://localhost:5173`, enter your API keys, tap the orb.
 **Keys needed:**
 - [Gemini API key](https://aistudio.google.com/apikey) (required — voice)
 - [OpenRouter API key](https://openrouter.ai/keys) (required — visual cards)
+
+> **Deep dive:** See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full technical reference -- WebSocket protocol, audio pipeline, visual generation, component internals, and production system comparison.
 
 ## Architecture
 

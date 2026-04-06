@@ -1,5 +1,7 @@
 # Velo — AI Voice Consultant Demo
 
+> **Full architecture reference:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) -- WebSocket protocol, audio pipeline, visual generation, all component internals.
+
 ## What This Is
 
 A voice AI demo that showcases real-time voice conversation with live visual card generation. Built on Google's Gemini Live for voice and OpenRouter for visual generation.
@@ -19,7 +21,7 @@ Browser Mic (48kHz) → downsample 16kHz PCM → WebSocket → FastAPI → Gemin
 ## Project Structure
 
 ```
-stellar-escapes/
+gemini-live-visual-demo/
 ├── backend/
 │   ├── pyproject.toml              # Python deps (uv)
 │   └── src/
