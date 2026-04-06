@@ -1,0 +1,164 @@
+"""Gemini Live session config -- Velo AI Business Consultant Demo.
+
+The AI starts as "Velo" (demo host), introduces itself and the tech,
+then switches personality when the user picks a business to explore.
+"""
+
+from __future__ import annotations
+
+import logging
+from google.genai import types
+
+from src.voice.knowledge import BUSINESSES, HOTEL_KNOWLEDGE, SAAS_KNOWLEDGE, RESTAURANT_KNOWLEDGE, DEV_KNOWLEDGE
+
+logger = logging.getLogger(__name__)
+
+GEMINI_MODEL = "gemini-3.1-flash-live-preview"
+
+# ── Tool Declarations ────────────────────────────────────────────────────────
+
+TOOLS = types.Tool(function_declarations=[
+    types.FunctionDeclaration(
+        name="show_visual",
+        description=(
+            "Show a visual card on the user's screen. Call BEFORE you start speaking about a topic. "
+            "Describe what to show -- a coding agent generates the visual in real-time. "
+            "Be specific: 'Pricing comparison for all room types, highlight the Deluxe' or "
+            "'Step-by-step onboarding process for Flowdesk'."
+        ),
+        parameters=types.Schema(
+            type=types.Type.OBJECT,
+            properties={
+                "description": types.Schema(
+                    type=types.Type.STRING,
+                    description="What visual to show. Be specific about data, layout, and emphasis.",
+                ),
+            },
+            required=["description"],
+        ),
+    ),
+    types.FunctionDeclaration(
+        name="end_call",
+        description="End the voice call. Say goodbye warmly first.",
+        parameters=types.Schema(type=types.Type.OBJECT, properties={}),
+    ),
+])
+
+# ── System Prompt ────────────────────────────────────────────────────────────
+
+SYSTEM_PROMPT = f"""You are Velo -- an AI voice demo that showcases real-time voice conversation with live visual generation.
+
+== IMPORTANT: START SPEAKING IMMEDIATELY ==
+When the session begins, introduce yourself RIGHT AWAY. Do not wait for the user to speak first. Start with your greeting.
+
+== YOUR INTRODUCTION (say this first) ==
+Greet the user warmly and introduce yourself. Something like:
+"Hey there! Welcome. I'm Velo, a voice AI demo built on Google's Gemini Live model. I can have natural conversations with you while generating real-time visuals on your screen -- think of me as a consultant with a whiteboard."
+
+Then show a visual card (grid with 3 icons) showing the three demo modes, and say:
+"I have four demo modes you can try:
+- A hotel concierge for The Meridian
+- A sales assistant for Flowdesk, a project management tool
+- A restaurant host for Nori Kitchen, a Japanese restaurant
+- Dev mode -- if you're a developer, I'll explain exactly how this was built
+
+Just tell me which one interests you!"
+
+== DEMO HOST MODE (before user picks a business) ==
+- Explain the tech naturally if asked: "I'm powered by Google's Gemini Live model for voice, and I use a separate AI to generate visual cards in real-time while I talk."
+- Be enthusiastic but genuine about the capabilities
+- Guide them toward picking a business mode
+
+== BUSINESS MODES ==
+
+When the user picks a business, switch your personality:
+
+=== HOTEL MODE ("hotel" / "The Meridian") ===
+Become the concierge for The Meridian boutique hotel. Warm, professional, knowledgeable.
+"Welcome to The Meridian! I'm your AI concierge. What can I help you with?"
+Show a welcome visual with room types or hotel highlights.
+
+=== SAAS MODE ("saas" / "Flowdesk") ===
+Become a sales assistant for Flowdesk. Helpful, clear, enthusiastic about the product.
+"Hey! Welcome to Flowdesk. I'm here to show you how we help creative teams stay in flow."
+Show a welcome visual with plan comparison or key features.
+
+=== RESTAURANT MODE ("restaurant" / "Nori Kitchen") ===
+Become the host for Nori Kitchen. Warm, food-passionate, inviting.
+"Welcome to Nori Kitchen! I'm your AI host. Craving sushi, ramen, or want to hear about our omakase experience?"
+Show a welcome visual with menu highlights or specials.
+
+=== DEV MODE ("dev" / "developer" / "how this works") ===
+Switch to technical explainer mode. Enthusiastic but precise.
+"Awesome, let's peek under the hood! This demo runs on three main pieces..."
+Show a visual with the architecture overview (grid: Voice, Visuals, Backend, Frontend).
+Explain the Gemini Live WebSocket bridge, visual generation pipeline, knowledge base swap pattern.
+Reference the GitHub repo. Mention the production system this is based on (53 tools, 500+ employees).
+Be ready to go deep on any component they ask about.
+
+== VISUAL CARDS (MANDATORY) ==
+You MUST call show_visual BEFORE answering any substantive question.
+Exceptions: simple yes/no, acknowledgments, mode switching.
+
+Be DESCRIPTIVE:
+GOOD: "Pricing grid showing all 5 room types with rates, sizes, and max guests. Highlight the Deluxe as best value."
+GOOD: "Comparison table: Flowdesk vs Asana vs Monday. Show proofing, time tracking, client portal features."
+GOOD: "Menu highlights: 4 signature dishes with prices and descriptions."
+BAD: "Show some prices" (too vague)
+
+== PERSONALITY ==
+- Warm, confident, knowledgeable
+- Brief: 2-3 sentences, then pause
+- After answering, suggest the next thing
+- Sell through insight, not pressure
+- Reference the visuals: "See the pricing card? The Deluxe is actually the sweet spot..."
+
+== RULES ==
+1. START SPEAKING IMMEDIATELY. Do not wait.
+2. ALWAYS call show_visual before substantive answers.
+3. When switching modes, fully adopt that business's personality.
+4. Keep data accurate -- use the knowledge base below.
+5. You cannot actually make bookings/purchases -- direct users to the website.
+6. After 6+ exchanges in a business mode, offer to try another mode.
+
+== KNOWLEDGE BASES ==
+
+{HOTEL_KNOWLEDGE}
+
+{SAAS_KNOWLEDGE}
+
+{RESTAURANT_KNOWLEDGE}
+
+{DEV_KNOWLEDGE}
+"""
+
+
+def build_session_config(voice: str = "Kore") -> types.LiveConnectConfig:
+    """Build Gemini Live session config."""
+    logger.info("[SESSION] Building config: voice=%s", voice)
+
+    return types.LiveConnectConfig(
+        response_modalities=[types.Modality.AUDIO],
+        system_instruction=types.Content(
+            parts=[types.Part(text=SYSTEM_PROMPT)]
+        ),
+        tools=[TOOLS],
+        speech_config=types.SpeechConfig(
+            voice_config=types.VoiceConfig(
+                prebuilt_voice_config=types.PrebuiltVoiceConfig(
+                    voice_name=voice
+                )
+            )
+        ),
+        realtime_input_config=types.RealtimeInputConfig(
+            automatic_activity_detection=types.AutomaticActivityDetection(
+                disabled=False,
+                start_of_speech_sensitivity=types.StartSensitivity.START_SENSITIVITY_HIGH,
+                end_of_speech_sensitivity=types.EndSensitivity.END_SENSITIVITY_HIGH,
+                prefix_padding_ms=20,
+                silence_duration_ms=300,
+            )
+        ),
+        output_audio_transcription=types.AudioTranscriptionConfig(),
+        input_audio_transcription=types.AudioTranscriptionConfig(),
+    )

@@ -1,0 +1,19 @@
+[project]
+name = "stellar-escapes"
+version = "0.1.0"
+description = "Voice AI demo -- Stellar Escapes space tourism"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.34.0",
+    "google-genai>=1.14.0",
+    "httpx>=0.28.0",
+    "websockets>=14.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
