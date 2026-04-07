@@ -37,6 +37,7 @@ interface Options {
   geminiKey: string;
   openrouterKey: string;
   voice?: string;
+  consultantId?: string;
 }
 
 interface Return {
@@ -52,7 +53,7 @@ interface Return {
   dismissContact: () => void;
 }
 
-export function useVoiceSession({ geminiKey, openrouterKey, voice = "Kore" }: Options): Return {
+export function useVoiceSession({ geminiKey, openrouterKey, voice = "Kore", consultantId }: Options): Return {
   const [callPhase, setCallPhase] = useState<CallPhase>("idle");
   const [audioLevel, setAudioLevel] = useState(0);
   const [voiceMessages, setVoiceMessages] = useState<VoiceMessage[]>([]);
@@ -123,6 +124,11 @@ export function useVoiceSession({ geminiKey, openrouterKey, voice = "Kore" }: Op
     playbackQueueRef.current.endTime = startTime + buffer.duration;
     isPlayingRef.current = true;
     playbackSourcesRef.current.push(source);
+    // Cap at 100 sources to prevent memory leak in long calls
+    while (playbackSourcesRef.current.length > 100) {
+      const old = playbackSourcesRef.current.shift();
+      try { old?.stop(); } catch {}
+    }
     source.onended = () => { playbackSourcesRef.current = playbackSourcesRef.current.filter(s => s !== source); };
     if (speakingTimeoutRef.current) clearTimeout(speakingTimeoutRef.current);
     speakingTimeoutRef.current = setTimeout(() => {
@@ -158,12 +164,15 @@ export function useVoiceSession({ geminiKey, openrouterKey, voice = "Kore" }: Op
       source.connect(worklet); workletNodeRef.current = worklet;
 
       const wsProto = window.location.protocol === "https:" ? "wss" : "ws";
-      const params = new URLSearchParams({ gemini_key: geminiKey, openrouter_key: openrouterKey, voice });
-      const ws = new WebSocket(`${wsProto}://${window.location.host}/api/voice/live?${params}`);
+      const wsParams = new URLSearchParams({ voice });
+      if (consultantId) wsParams.set("consultant_id", consultantId);
+      const ws = new WebSocket(`${wsProto}://${window.location.host}/api/voice/live?${wsParams}`);
       ws.binaryType = "arraybuffer";
       wsRef.current = ws;
 
       ws.onopen = () => {
+        // Send keys in first message (not in URL)
+        ws.send(JSON.stringify({ type: "auth", gemini_key: geminiKey, openrouter_key: openrouterKey }));
         activeRef.current = true;
         connectingRef.current = false;
         setCallPhase("listening");
@@ -232,6 +241,7 @@ export function useVoiceSession({ geminiKey, openrouterKey, voice = "Kore" }: Op
 
   const endCall = useCallback(() => {
     activeRef.current = false;
+    clearPlayback();
     if (wsRef.current?.readyState === WebSocket.OPEN) {
       try { wsRef.current.send(JSON.stringify({ type: "end_call" })); } catch {}
       wsRef.current.close();
@@ -244,11 +254,9 @@ export function useVoiceSession({ geminiKey, openrouterKey, voice = "Kore" }: Op
     if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
     setCallPhase("idle");
     setAudioLevel(0);
-    isPlayingRef.current = false;
-    playbackQueueRef.current = {};
     playbackGainRef.current = null;
     connectingRef.current = false;
-  }, []);
+  }, [clearPlayback]);
 
   useEffect(() => { return () => { if (activeRef.current) endCall(); }; }, [endCall]);
 

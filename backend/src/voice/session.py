@@ -164,14 +164,43 @@ When the session starts, briefly mention: "You'll see visual cards appear on scr
 """
 
 
-def build_session_config(voice: str = "Kore") -> types.LiveConnectConfig:
+def build_custom_prompt(consultant: dict) -> str:
+    """Build a system prompt for a custom consultant."""
+    name = consultant.get("name", "AI Consultant")
+    business = consultant.get("business_name", "the business")
+    knowledge = consultant.get("knowledge", "")
+    personality = consultant.get("personality") or "Be helpful, knowledgeable, and professional. Have a warm, conversational tone."
+
+    return f"""You are {name} -- an AI voice consultant for {business}.
+
+== IMPORTANT: START SPEAKING IMMEDIATELY ==
+When the session begins, introduce yourself RIGHT AWAY. Do not wait for the user to speak first.
+
+== YOUR PERSONALITY ==
+{personality}
+
+== KNOWLEDGE BASE ==
+{knowledge}
+
+== RULES ==
+1. START SPEAKING IMMEDIATELY. Greet the user and introduce yourself as {name} for {business}.
+2. ALWAYS call show_visual before substantive answers -- generate a relevant visual card.
+3. Keep data accurate -- use ONLY the knowledge base above.
+4. If asked something outside your knowledge, say so honestly.
+5. Be conversational and helpful. Keep responses concise for voice.
+6. If the user wants to contact the developer, use the send_message tool.
+"""
+
+
+def build_session_config(voice: str = "Kore", consultant: dict | None = None) -> types.LiveConnectConfig:
     """Build Gemini Live session config."""
-    logger.info("[SESSION] Building config: voice=%s", voice)
+    prompt = build_custom_prompt(consultant) if consultant else SYSTEM_PROMPT
+    logger.info("[SESSION] Building config: voice=%s, custom=%s", voice, consultant is not None)
 
     return types.LiveConnectConfig(
         response_modalities=[types.Modality.AUDIO],
         system_instruction=types.Content(
-            parts=[types.Part(text=SYSTEM_PROMPT)]
+            parts=[types.Part(text=prompt)]
         ),
         tools=[TOOLS],
         speech_config=types.SpeechConfig(

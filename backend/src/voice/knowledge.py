@@ -275,7 +275,7 @@ ABOUT NIKHIL:
 - LinkedIn: linkedin.com/in/nikhil-rao-ai-agent-dev
 - GitHub: github.com/breeznik
 - Instagram: instagram.com/breeze.builds
-- Email: nikhilrao2710@gmail.com
+- Email: nikhil.rao.code@gmail.com
 """
 
 # ── Knowledge registry ───────────────────────────────────────────────────────

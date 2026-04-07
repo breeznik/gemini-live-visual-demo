@@ -9,6 +9,7 @@ dependencies = [
     "google-genai>=1.14.0",
     "httpx>=0.28.0",
     "websockets>=14.0",
+    "supabase>=2.0.0",
 ]
 
 [tool.hatch.build.targets.wheel]

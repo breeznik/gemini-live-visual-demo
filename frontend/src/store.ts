@@ -9,6 +9,15 @@
 
 import { create } from "zustand";
 
+// Migrate old "se_" keys to "velo_" (one-time)
+for (const key of ["gemini", "openrouter", "dark"]) {
+  const old = localStorage.getItem(`se_${key}`);
+  if (old && !localStorage.getItem(`velo_${key}`)) {
+    localStorage.setItem(`velo_${key}`, old);
+    localStorage.removeItem(`se_${key}`);
+  }
+}
+
 interface AppState {
   // ── Keys ──
   geminiKey: string;
@@ -35,27 +44,27 @@ interface AppState {
 
 export const useAppStore = create<AppState>((set) => ({
   // Keys: load from localStorage on init
-  geminiKey: localStorage.getItem("se_gemini") || "",
-  openrouterKey: localStorage.getItem("se_openrouter") || "",
-  keysReady: !!localStorage.getItem("se_gemini"),
+  geminiKey: localStorage.getItem("velo_gemini") || "",
+  openrouterKey: localStorage.getItem("velo_openrouter") || "",
+  keysReady: !!localStorage.getItem("velo_gemini"),
 
   setKeys: (gemini, openrouter) => {
-    localStorage.setItem("se_gemini", gemini);
-    localStorage.setItem("se_openrouter", openrouter);
+    localStorage.setItem("velo_gemini", gemini);
+    localStorage.setItem("velo_openrouter", openrouter);
     set({ geminiKey: gemini, openrouterKey: openrouter, keysReady: true });
   },
 
   clearKeys: () => {
-    localStorage.removeItem("se_gemini");
-    localStorage.removeItem("se_openrouter");
+    localStorage.removeItem("velo_gemini");
+    localStorage.removeItem("velo_openrouter");
     set({ geminiKey: "", openrouterKey: "", keysReady: false });
   },
 
   // UI
-  dark: localStorage.getItem("se_dark") === "1",
+  dark: localStorage.getItem("velo_dark") === "1",
   toggleDark: () => set((s) => {
     const next = !s.dark;
-    localStorage.setItem("se_dark", next ? "1" : "0");
+    localStorage.setItem("velo_dark", next ? "1" : "0");
     if (next) document.documentElement.setAttribute("data-mode", "dark");
     else document.documentElement.removeAttribute("data-mode");
     return { dark: next };
@@ -80,6 +89,6 @@ export const useAppStore = create<AppState>((set) => ({
 }));
 
 // Init dark mode on load
-if (localStorage.getItem("se_dark") === "1") {
+if (localStorage.getItem("velo_dark") === "1") {
   document.documentElement.setAttribute("data-mode", "dark");
 }
