@@ -91,7 +91,7 @@ Builds `LiveConnectConfig` for Gemini:
 
 Generates card JSON from natural language descriptions.
 
-- **Model:** `openai/gemini-3.1-flash-lite-preview` via Gemini Flash
+- **Model:** `gemini-3.1-flash-lite-preview` (Gemini Flash)
 - **Max tokens:** 500
 - **Temperature:** 0.3
 - **Timeout:** 5 seconds
