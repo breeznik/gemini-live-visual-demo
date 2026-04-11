@@ -102,39 +102,47 @@ export function useVoiceSession({ geminiKey, openrouterKey, voice = "Kore", cons
     if (speakingTimeoutRef.current) clearTimeout(speakingTimeoutRef.current);
   }, []);
 
+  // Exact OBI production pattern -- do not modify without testing
   const playAudioChunk = useCallback((pcmData: Uint8Array) => {
     if (!audioCtxRef.current) return;
     const ctx = audioCtxRef.current;
+
+    if (ctx.state === "suspended") ctx.resume().catch(() => {});
+
     if (!playbackGainRef.current) {
       playbackGainRef.current = ctx.createGain();
       playbackGainRef.current.connect(ctx.destination);
     }
+
     const int16 = new Int16Array(pcmData.buffer);
     const float32 = new Float32Array(int16.length);
     for (let i = 0; i < int16.length; i++) float32[i] = int16[i] / 32768;
+
     const buffer = ctx.createBuffer(1, float32.length, OUTPUT_SAMPLE_RATE);
     buffer.getChannelData(0).set(float32);
+
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     source.connect(playbackGainRef.current);
+
     const now = ctx.currentTime;
     const queueEnd = playbackQueueRef.current.endTime || 0;
     const startTime = Math.max(now, queueEnd);
+
     source.start(startTime);
     playbackQueueRef.current.endTime = startTime + buffer.duration;
     isPlayingRef.current = true;
+
     playbackSourcesRef.current.push(source);
-    // Cap at 100 sources to prevent memory leak in long calls
-    while (playbackSourcesRef.current.length > 100) {
-      const old = playbackSourcesRef.current.shift();
-      try { old?.stop(); } catch {}
-    }
-    source.onended = () => { playbackSourcesRef.current = playbackSourcesRef.current.filter(s => s !== source); };
+    source.onended = () => {
+      playbackSourcesRef.current = playbackSourcesRef.current.filter(s => s !== source);
+    };
+
     if (speakingTimeoutRef.current) clearTimeout(speakingTimeoutRef.current);
     speakingTimeoutRef.current = setTimeout(() => {
       isPlayingRef.current = false;
       if (activeRef.current) setCallPhase("listening");
-    }, 500);
+    }, 3000);
   }, []);
 
   const startCall = useCallback(async () => {
@@ -229,15 +237,17 @@ export function useVoiceSession({ geminiKey, openrouterKey, voice = "Kore", cons
         } catch (e) { console.warn("[Voice] Event parse error:", e); }
       };
 
-      ws.onerror = () => { setLastError("Connection error"); setCallPhase("error"); };
+      ws.onerror = (e) => { console.error("[Voice] WebSocket error:", e); setLastError("Connection failed. Check your network and try again."); setCallPhase("error"); };
       ws.onclose = () => { activeRef.current = false; connectingRef.current = false; setCallPhase("idle"); };
       worklet.port.onmessage = (event) => { if (ws.readyState === WebSocket.OPEN && activeRef.current) ws.send(event.data); };
     } catch (err: unknown) {
-      setLastError(err instanceof Error ? err.message : "Failed to start");
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error("[Voice] startCall failed:", msg, err);
+      setLastError(msg || "Failed to start voice session");
       setCallPhase("error");
       connectingRef.current = false;
     }
-  }, [geminiKey, openrouterKey, voice, startLevelMonitor, playAudioChunk, clearPlayback]);
+  }, [geminiKey, openrouterKey, voice, consultantId, startLevelMonitor, playAudioChunk, clearPlayback]);
 
   const endCall = useCallback(() => {
     activeRef.current = false;
