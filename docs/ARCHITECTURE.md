@@ -13,7 +13,7 @@ Browser Mic (48kHz float32)
        |
   Gemini calls show_visual(description)
        |
-  Backend -> OpenRouter (gpt-5.2-codex, 500 max_tokens, ~1-2s)
+  Backend -> Gemini 3.1 Flash (JSON generation, ~1-2s)
        |
   Returns JSON: {layout, title, items, ...}
        |
@@ -22,7 +22,7 @@ Browser Mic (48kHz float32)
 
 Two LLM calls total:
 1. **Gemini Live** -- voice conversation + function calling (streaming, bidirectional)
-2. **Codex via OpenRouter** -- visual card JSON generation (single-shot, ~1-2s)
+2. **Gemini via Gemini Flash** -- visual card JSON generation (single-shot, ~1-2s)
 
 ## Backend
 
@@ -35,7 +35,7 @@ FastAPI app with CORS middleware, health endpoint at `/health`, and voice router
 The core of the system. Single endpoint: `GET /api/voice/live`
 
 **Connection flow:**
-1. Browser connects with query params: `gemini_key`, `openrouter_key`, `voice`
+1. Browser connects with query params: `gemini_key`, `gemini_key`, `voice`
 2. Backend creates Gemini Live session with config from `session.py`
 3. Sends 200ms silence burst to trigger Gemini's greeting
 4. Launches 3 concurrent asyncio tasks via `asyncio.gather()`
@@ -74,7 +74,7 @@ keepalive()             -- pings browser every 15s to prevent timeout
 
 Builds `LiveConnectConfig` for Gemini:
 - **Model:** `gemini-3.1-flash-live-preview`
-- **Modality:** Audio only (response_modalities = AUDIO)
+- **Modality:** Audio only (responvelo_modalities = AUDIO)
 - **Voice activity detection:** Enabled, high sensitivity, 300ms silence threshold
 - **Transcription:** Both input and output audio transcription enabled
 - **Tools:** `show_visual`, `send_message`, `end_call`
@@ -91,7 +91,7 @@ Builds `LiveConnectConfig` for Gemini:
 
 Generates card JSON from natural language descriptions.
 
-- **Model:** `openai/gpt-5.2-codex` via OpenRouter
+- **Model:** `openai/gemini-3.1-flash-lite-preview` via Gemini Flash
 - **Max tokens:** 500
 - **Temperature:** 0.3
 - **Timeout:** 5 seconds
@@ -102,8 +102,8 @@ Generates card JSON from natural language descriptions.
 - All 4 business knowledge bases (so it can use real data)
 - Rules: JSON only, max 8 items, use emoji icons
 
-**Codex response handling:**
-- Codex sometimes returns `content` as a list of blocks (reasoning + text) instead of a string
+**Gemini response handling:**
+- Gemini sometimes returns `content` as a list of blocks (reasoning + text) instead of a string
 - The agent extracts the `text` block from the list
 - Strips markdown code fences if present
 - Validates: must have `layout` and `items` fields
@@ -134,7 +134,7 @@ Zustand store with 3 slices:
 
 **Keys slice:**
 - `geminiKey`, `openrouterKey`, `keysReady`
-- Persisted to `localStorage` with `se_` prefix
+- Persisted to `localStorage` with `velo_` prefix
 - `setKeys()` / `clearKeys()`
 
 **UI slice:**
@@ -265,7 +265,7 @@ Client-side screen recording using `getDisplayMedia` + `MediaRecorder`.
 
 ### KeySetup (`components/KeySetup.tsx`)
 
-BYOK entry screen. Small orb, two input fields (Gemini required, OpenRouter optional), focus glow effects.
+BYOK entry screen. Small orb, two input fields (Gemini required, Gemini Flash optional), focus glow effects.
 
 ### SettingsPanel (`components/SettingsPanel.tsx`)
 
@@ -306,12 +306,12 @@ All colors, fonts, shadows defined as CSS variables on `:root`.
 
 ## BYOK Flow
 
-1. App loads -> checks `localStorage` for `se_gemini` key
+1. App loads -> checks `localStorage` for `velo_gemini` key
 2. No key -> `KeySetup` modal
-3. Keys stored in `localStorage` (prefixed `se_`)
-4. On WebSocket connect: keys sent as query params (`?gemini_key=...&openrouter_key=...&voice=...`)
+3. Keys stored in `localStorage` (prefixed `velo_`)
+4. On WebSocket connect: keys sent as query params (`?gemini_key=...&gemini_key=...&voice=...`)
 5. Backend uses keys for that session only, never stores them
-6. No OpenRouter key -> visuals silently skipped, voice works fine
+6. No Gemini Flash key -> visuals silently skipped, voice works fine
 
 ## Scaling This Architecture
 

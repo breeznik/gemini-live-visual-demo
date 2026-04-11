@@ -1,10 +1,21 @@
 # Velo — AI Voice Consultant Demo
 
-A voice AI demo showcasing real-time conversation with live visual generation. Talk to an AI business consultant that generates visual cards while speaking.
+A voice AI demo showcasing real-time conversation with visual generation. Talk to an AI business consultant that generates visuals while speaking.
 
-**Built on Google's Gemini Live + OpenRouter.**
+**Built on Google's Gemini.**
 
-https://github.com/breeznik/gemini-live-visual-demo
+**Live demo:** [velo.corepackai.com](https://velo.corepackai.com)
+
+---
+
+## Models Used
+
+| Purpose | Model | Can Be Replaced With |
+|---------|-------|---------------------|
+| Voice (bidirectional audio) | `gemini-3.1-flash-live-preview` | Any Gemini Live model |
+| Visual generation (JSON cards) | `gemini-3.1-flash-lite-preview` | Any Gemini model that supports JSON output |
+
+Both use the same Gemini API key. One key powers the entire experience.
 
 ---
 
@@ -27,13 +38,12 @@ cd backend && uv sync && uv run uvicorn src.app:app --reload --port 8000
 cd frontend && npm install && npm run dev
 ```
 
-Open `http://localhost:5173`, enter your API keys, tap the orb.
+Open `http://localhost:5173`, enter your Gemini API key, tap the orb.
 
-**Keys needed:**
-- [Gemini API key](https://aistudio.google.com/apikey) (required — voice)
-- [OpenRouter API key](https://openrouter.ai/keys) (required — visual cards)
+**Key needed:**
+- [Gemini API key](https://aistudio.google.com/apikey) (free tier available)
 
-> **Deep dive:** See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full technical reference -- WebSocket protocol, audio pipeline, visual generation, component internals, and production system comparison.
+> **Deep dive:** See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full technical reference.
 
 ## Architecture
 
@@ -46,7 +56,7 @@ Browser Mic (48kHz float32)
       ↓
   Gemini calls show_visual(description)
       ↓
-  Backend → OpenRouter (gpt-5.2-codex, 500 max_tokens, ~1-2s)
+  Backend → Gemini 3.1 Flash (JSON generation, ~1-2s)
       ↓
   Returns JSON: {layout: "badges", title: "Pricing", items: [...]}
       ↓
@@ -58,11 +68,11 @@ Browser Mic (48kHz float32)
 ### Key Pattern: Async Visual Generation
 
 ```python
-# Gemini calls show_visual → we respond immediately so it starts speaking
+# Gemini calls show_visual → we respond immediately so voice continues
 function_responses.append(FunctionResponse(name="show_visual", response={"ok": True}))
 
 # Visual generates in background while Gemini talks
-asyncio.ensure_future(_gen_visual(description, websocket, openrouter_key))
+asyncio.ensure_future(_gen_visual(description, websocket, gemini_key))
 
 # ~1-2 seconds later, card appears on screen via WebSocket
 await websocket.send_json({"type": "dynamic_visual", "data": card_json})
@@ -83,7 +93,7 @@ await asyncio.gather(
 | Layer | Technology |
 |-------|-----------|
 | Voice | Gemini Live API (`gemini-3.1-flash-live-preview`) |
-| Visual Generation | OpenRouter (`gpt-5.2-codex`) |
+| Visual Generation | Gemini (`gemini-3.1-flash-lite-preview`) |
 | Backend | FastAPI, Python 3.12, uv |
 | Frontend | React 18, TypeScript, Framer Motion |
 | Audio | AudioWorklet (48→16kHz), Web Audio API (24kHz playback) |
@@ -108,27 +118,25 @@ await asyncio.gather(
 
 ## Features
 
-- **BYOK** — bring your own API keys, stored in browser localStorage
-- **4 demo modes** — hotel, SaaS, restaurant, dev (architecture explainer)
-- **Per-business themes** — background and accent colors change per mode
+- **Single API key** — one Gemini key powers voice + visuals
+- **BYOK** — keys stay in browser, sent directly to Google
+- **4 demo modes** — hotel, SaaS, restaurant, dev
+- **Per-business themes** — accent colors change per mode
 - **Dark mode** — toggle with persistence
-- **Screen recording** — client-side, downloads MP4, zero backend
-- **Share button** — copies URL to clipboard
-- **Settings panel** — slide-out with key management, live stats, tech stack
-- **MeshBlob orb** — 3-layer gradient animation, 6 phase states
+- **Screen recording** — client-side MP4, zero backend
+- **MeshBlob orb** — 3-layer gradient, 6 phase animations
 - **Streaming transcript** — live text with blinking cursor
+- **Security** — keys via WebSocket message (not URL), rate limiting, input validation
 
 ## Stats
 
 | Metric | Value |
 |--------|-------|
 | Voice latency | ~300ms (Gemini Live WebSocket) |
-| Visual generation | ~1-2s (500 max_tokens) |
+| Visual generation | ~1-2s |
 | Card layouts | 11 types + aliases |
 | Audio format | 16kHz int16 PCM in, 24kHz int16 PCM out |
 | Knowledge bases | 3 businesses + dev mode |
-| Frontend deps | react, framer-motion (2 runtime deps) |
-| Backend deps | fastapi, uvicorn, google-genai, httpx, websockets |
 
 ## Making Your Own
 
@@ -139,17 +147,11 @@ To create a voice demo for your own business:
 3. **Customize the visual prompt** in `backend/src/voice/visual_agent.py`
 4. **Change the theme** via CSS custom properties in `frontend/src/index.css`
 
-The architecture is plug-and-play: swap the knowledge base and personality, everything else adapts.
-
-## Background
-
-This is a stripped-down, open-source version of a production AI platform -- a voice agent system with 53 tools, dynamic tool scoping, AG-UI event streaming, and real-time visual generation, serving 500+ employees in a hospitality operation.
-
-The production system handles bookings, payments, customer service, and partner management through a single AI interface. This demo preserves the core voice + visual architecture without the proprietary business logic.
+To swap the visual generation model, change `GEMINI_VISUAL_MODEL` in `visual_agent.py`.
 
 ## Built By
 
-**Nikhil Rao** — AI engineer specializing in voice agents, real-time systems, and LLM-powered applications. Building production AI products with LangGraph, FastAPI, Gemini Live, AG-UI, and MCP.
+**Nikhil Rao** — AI engineer specializing in voice agents, real-time systems, and LLM-powered applications.
 
 - [GitHub](https://github.com/breeznik)
 - [LinkedIn](https://www.linkedin.com/in/nikhil-rao-ai-agent-dev/)
